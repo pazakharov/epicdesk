@@ -1,0 +1,2 @@
+ALTER TABLE "stories" ADD COLUMN "story_points" integer;--> statement-breakpoint
+ALTER TABLE "stories" ADD CONSTRAINT "stories_story_points_chk" CHECK ("stories"."story_points" is null or "stories"."story_points" in (1, 2, 3, 5, 8, 13, 21));

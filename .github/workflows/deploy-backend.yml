@@ -1,0 +1,50 @@
+name: Deploy backend
+
+run-name: Deploy backend to ${{ inputs.environment }} by @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: Select the environment
+
+jobs:
+  deploy-backend:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SSH Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.ID_RSA }}
+          known_hosts: ${{ secrets.KNOWN_HOSTS }}
+
+      - name: Create Environment
+        uses: mkyai/env-builder@v1.0.1
+        with:
+          secrets: '{"JWT_ACCESS_SECRET":"${{ secrets.JWT_ACCESS_SECRET }}","POSTGRES_PASSWORD":"${{ secrets.POSTGRES_PASSWORD }}","SMTP_PASSWORD":"${{ secrets.SMTP_PASSWORD }}"}'
+          variables: ${{ toJSON(vars) }}
+
+      - name: Verify environment
+        run: |
+          test -s .env
+          for name in JWT_ACCESS_SECRET POSTGRES_PASSWORD POSTGRES_DB POSTGRES_USER APP_PUBLIC_URL; do
+            grep -q "^${name}=" .env || { echo "::error::Missing GitHub environment variable or secret: ${name}"; exit 1; }
+          done
+          if grep -q '^MAIL_TRANSPORT=smtp' .env; then
+            for name in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD SMTP_FROM; do
+              grep -q "^${name}=." .env || { echo "::error::MAIL_TRANSPORT=smtp requires ${name}"; exit 1; }
+            done
+          fi
+
+      - name: Copy files
+        run: rsync -rav --delete --exclude='.git/' --exclude='node_modules/' --exclude='dist/' . ${{ secrets.USER }}@${{ secrets.HOST }}:/home/${{ secrets.USER }}/app/
+
+      - name: Rebuild backend and apply migrations
+        run: ssh -t ${{ secrets.USER }}@${{ secrets.HOST }} 'bash -i -c "docker compose -f app/docker-compose.yml up -d --wait db && docker compose -f app/docker-compose.yml build backend && docker compose -f app/docker-compose.yml run --rm backend pnpm db:migrate && docker compose -f app/docker-compose.yml up -d --force-recreate backend"'

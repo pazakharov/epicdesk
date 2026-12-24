@@ -1,0 +1,38 @@
+name: Deploy frontend
+
+run-name: Deploy frontend to ${{ inputs.environment }} by @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: Select the environment
+
+jobs:
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SSH Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.ID_RSA }}
+          known_hosts: ${{ secrets.KNOWN_HOSTS }}
+
+      - name: Create Environment
+        uses: mkyai/env-builder@v1.0.1
+        with:
+          secrets: '{"JWT_ACCESS_SECRET":"${{ secrets.JWT_ACCESS_SECRET }}","POSTGRES_PASSWORD":"${{ secrets.POSTGRES_PASSWORD }}","SMTP_PASSWORD":"${{ secrets.SMTP_PASSWORD }}"}'
+          variables: ${{ toJSON(vars) }}
+
+      - name: Copy files
+        run: rsync -rav --delete --exclude='.git/' --exclude='node_modules/' --exclude='dist/' . ${{ secrets.USER }}@${{ secrets.HOST }}:/home/${{ secrets.USER }}/app/
+
+      - name: Rebuild frontend
+        run: ssh -t ${{ secrets.USER }}@${{ secrets.HOST }} 'bash -i -c "docker compose -f app/docker-compose.yml up -d --build --force-recreate frontend"'

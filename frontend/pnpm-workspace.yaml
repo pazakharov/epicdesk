@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  - '@hookform/resolvers@7.0.24'
+  - openapi-types@13.1.1
+  - react-redux@9.3.2
+nodeLinker: hoisted

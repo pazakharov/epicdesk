@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797770730542,
+      "tag": "0000_natural_purifiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797772695397,
+      "tag": "0001_green_gravity",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798018306945,
+      "tag": "0002_cynical_daimon_hellstrom",
+      "breakpoints": true
+    }
+  ]
+}
